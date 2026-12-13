@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/imessaged"]
+# rustpush and the NAC emulator are their own workspaces, built as path
+# dependencies. scripts/bootstrap.sh fetches third_party/rustpush.
+exclude = ["third_party", "vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "SSPL-1.0"
+
+# rustpush declares this patch itself, but cargo only honours [patch] in the
+# root manifest. Without it h3-quinn would pull a second, unpatched quinn.
+[patch.crates-io]
+quinn = { path = "third_party/rustpush/third_party/quinn/quinn" }
+
+[profile.release]
+lto = "thin"
+strip = true

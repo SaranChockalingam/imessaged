@@ -1,0 +1,6 @@
+target
+data
+third_party
+.git
+.env
+*.hwkey

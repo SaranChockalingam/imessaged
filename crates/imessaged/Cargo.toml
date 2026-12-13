@@ -1,0 +1,47 @@
+[package]
+name = "imessaged"
+description = "iMessage for your terminal and AI agents"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "imessaged"
+path = "src/main.rs"
+
+[dependencies]
+# Protocol engine. `macos-validation-data` (default) links vendor/open-absinthe.
+rustpush = { path = "../../third_party/rustpush", features = ["remote-anisette-v3"] }
+# Same crate instances rustpush links: the keystore holds the private keys
+# behind the push and identity state, and omnisette supplies anisette.
+keystore = { path = "../../third_party/rustpush/keystore" }
+omnisette = { path = "../../third_party/rustpush/third_party/apple-private-apis/omnisette", features = ["remote-anisette-v3"] }
+icloud_auth = { path = "../../third_party/rustpush/third_party/apple-private-apis/icloud-auth", default-features = false, features = ["remote-anisette-v3"] }
+
+tokio = { version = "1", features = ["full"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+plist = "1.7"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+rusqlite = { version = "0.32", features = ["bundled"] }
+axum = { version = "0.7", default-features = false, features = ["http1", "json", "tokio"] }
+reqwest = { version = "0.11", default-features = false, features = ["rustls-tls", "json", "multipart"] }
+# BlueBubbles backend: a WebSocket (Engine.IO) to the server for live events.
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-native-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+sha1 = "0.10"
+sha2 = "0.10"
+base64 = "0.21"
+uuid = { version = "1", features = ["v4"] }
+chrono = "0.4"
+rand = "0.8"
+rpassword = "7"
+mime_guess = "2"
+libc = "0.2"
+async-trait = "0.1"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run an imessaged command in the running container:
+#
+#   bin/imessaged status
+#   echo "on my way" | bin/imessaged send +15551234567
+#
+# Paths you pass (send -f) are read inside the container, where ./data is /data.
+set -e
+cd "$(dirname "$0")/.."
+# A terminal gets a terminal (for prompts); a pipe stays a pipe (for MCP and scripts).
+if [ -t 0 ] && [ -t 1 ]; then
+    exec docker compose exec imessaged imessaged "$@"
+else
+    exec docker compose exec -T imessaged imessaged "$@"
+fi

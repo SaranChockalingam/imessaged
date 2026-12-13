@@ -1,0 +1,52 @@
+# One imessaged per Apple Account. For a second account, copy this service
+# under another name with its own data directory and port.
+#
+# Two backends (pick one; see the README):
+#  - BlueBubbles (default): a Mac runs the BlueBubbles server and holds the
+#    account. Set IMESSAGED_BLUEBUBBLES_URL and _PASSWORD in .env. The anisette
+#    sidecar is not used. `docker compose up -d --build`.
+#  - Direct to Apple (rustpush): leave the BlueBubbles vars empty and start the
+#    anisette sidecar too: `docker compose --profile direct up -d --build`.
+#    (Note: direct activation is currently blocked; see the README.)
+
+services:
+  imessaged:
+    build: .
+    image: imessaged
+    restart: unless-stopped
+    # Run as you, so ./data stays yours. On Linux, if your user is not
+    # 1000:1000, set IMESSAGED_UID and IMESSAGED_GID in .env.
+    user: "${IMESSAGED_UID:-1000}:${IMESSAGED_GID:-1000}"
+    environment:
+      # --- BlueBubbles backend ---
+      # The BlueBubbles server on your Mac. From a container on the same Mac,
+      # host.docker.internal reaches it; on another host use the Mac's LAN IP.
+      IMESSAGED_BLUEBUBBLES_URL: "${IMESSAGED_BLUEBUBBLES_URL:-}"
+      IMESSAGED_BLUEBUBBLES_PASSWORD: "${IMESSAGED_BLUEBUBBLES_PASSWORD:-}"
+      # --- Direct-to-Apple backend (only used when the BlueBubbles vars are empty) ---
+      IMESSAGED_ANISETTE_URL: "${IMESSAGED_ANISETTE_URL:-http://anisette:6969}"
+      IMESSAGED_ANISETTE_COMMAND: "${IMESSAGED_ANISETTE_COMMAND:-}"
+      IMESSAGED_AUTO_DOWNLOAD_MB: "${IMESSAGED_AUTO_DOWNLOAD_MB:-50}"
+      IMESSAGED_FORGET_CREDENTIALS: "${IMESSAGED_FORGET_CREDENTIALS:-false}"
+    extra_hosts:
+      # So the container can reach a BlueBubbles server running on this Mac.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Everything the daemon knows: the message archive, attachments, and (for
+      # the direct backend) keys and sign-in state. Back it up; do not share it.
+      - ./data:/data
+    ports:
+      # MCP over HTTP, reachable from this machine only. It needs the bearer
+      # token `bin/imessaged token` prints.
+      - "127.0.0.1:${IMESSAGED_PORT:-8787}:8787"
+
+  anisette:
+    image: dadoum/anisette-v3-server:latest
+    restart: unless-stopped
+    # Only started for the direct-to-Apple backend: `--profile direct`.
+    profiles: ["direct"]
+    volumes:
+      - anisette:/home/Alcoholic/.config/anisette-v3/lib/
+
+volumes:
+  anisette:
